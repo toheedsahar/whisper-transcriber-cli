@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+# Whisper models (downloaded at runtime)
+~/.cache/huggingface/
+.cache/
+# OS files
+.DS_Store
+Thumbs.db
+*.db
+*.db-shm
+*.db-wal
+credentials/*.json
