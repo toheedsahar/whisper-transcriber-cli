@@ -51,6 +51,11 @@ transcriber /f "path/to/media.mp3" --txt
 transcriber /f "path/to/media.mp3" --srt
 ```
 
+### Single File → Save .vtt (WebVTT, for web video players)
+```powershell
+transcriber /f "path/to/media.mp3" --vtt
+```
+
 ### Entire Directory with Both Exports
 ```powershell
 transcriber /d "path/to/folder" --txt --srt

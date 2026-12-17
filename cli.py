@@ -17,6 +17,7 @@ import tempfile
 import wave
 import numpy as np
 import sounddevice as sd
+from exports import segments_to_srt, segments_to_vtt
 from utils import welcome_banner, log_info, log_error, log_success, log_warning, console
 
 STOP_PHRASE = "done over"
@@ -45,6 +46,7 @@ def main():
     parser.add_argument("--prompt", help="Provide context keywords")
     parser.add_argument("--txt", action="store_true", help="Save transcript to a .txt file")
     parser.add_argument("--srt", action="store_true", help="Save transcript to an .srt file")
+    parser.add_argument("--vtt", action="store_true", help="Save transcript to a .vtt (WebVTT) file")
     parser.add_argument("--stop-word", default=STOP_PHRASE, help="Stop phrase for --listen mode (default: 'done over')")
 
     args, unknown = parser.parse_known_args(processed_args[1:])
@@ -72,9 +74,9 @@ def main():
     if args.listen:
         run_listen_mode(engine, args.lang, args.prompt, args.stop_word)
     elif args.file:
-        process_file(engine, args.file, args.lang, args.prompt, args.txt, args.srt)
+        process_file(engine, args.file, args.lang, args.prompt, args.txt, args.srt, args.vtt)
     elif args.dir:
-        process_directory(engine, args.dir, args.lang, args.prompt, args.txt, args.srt)
+        process_directory(engine, args.dir, args.lang, args.prompt, args.txt, args.srt, args.vtt)
 
 def run_listen_mode(engine, lang, prompt, stop_word):
     """Live microphone listening mode."""
@@ -121,7 +123,7 @@ def run_listen_mode(engine, lang, prompt, stop_word):
     console.rule("[brand]Session Ended[/brand]")
     log_info(f"Total transcribed: {len(full_text)} segments.")
 
-def process_file(engine, file_path, lang=None, prompt=None, save_txt=False, save_srt=False):
+def process_file(engine, file_path, lang=None, prompt=None, save_txt=False, save_srt=False, save_vtt=False):
     if not os.path.isfile(file_path):
         log_error(f"'{file_path}' is not a valid file.")
         return
@@ -133,6 +135,8 @@ def process_file(engine, file_path, lang=None, prompt=None, save_txt=False, save
             save_transcript(file_path, transcript)
         if save_srt:
             save_srt_file(file_path, segments)
+        if save_vtt:
+            save_vtt_file(file_path, segments)
 
 def save_transcript(file_path, transcript):
     output_path = os.path.splitext(file_path)[0] + ".txt"
@@ -143,28 +147,25 @@ def save_transcript(file_path, transcript):
     except Exception as e:
         log_error(f"Failed to save transcript: {e}")
 
-def format_srt_timestamp(seconds: float) -> str:
-    td = datetime.timedelta(seconds=seconds)
-    total_seconds = int(td.total_seconds())
-    hours = total_seconds // 3600
-    minutes = (total_seconds % 3600) // 60
-    secs = total_seconds % 60
-    millis = int(td.microseconds / 1000)
-    return f"{hours:02}:{minutes:02}:{secs:02},{millis:03}"
-
 def save_srt_file(file_path, segments):
     output_path = os.path.splitext(file_path)[0] + ".srt"
     try:
         with open(output_path, "w", encoding="utf-8") as f:
-            for i, segment in enumerate(segments, 1):
-                start = format_srt_timestamp(segment.start)
-                end = format_srt_timestamp(segment.end)
-                f.write(f"{i}\n{start} --> {end}\n{segment.text.strip()}\n\n")
+            f.write(segments_to_srt(segments))
         log_info(f"💾 Saved SRT:  {os.path.basename(output_path)}")
     except Exception as e:
         log_error(f"Failed to save SRT: {e}")
 
-def process_directory(engine, dir_path, lang=None, prompt=None, save_txt=False, save_srt=False):
+def save_vtt_file(file_path, segments):
+    output_path = os.path.splitext(file_path)[0] + ".vtt"
+    try:
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(segments_to_vtt(segments))
+        log_info(f"💾 Saved VTT:  {os.path.basename(output_path)}")
+    except Exception as e:
+        log_error(f"Failed to save VTT: {e}")
+
+def process_directory(engine, dir_path, lang=None, prompt=None, save_txt=False, save_srt=False, save_vtt=False):
     if not os.path.isdir(dir_path):
         log_error(f"'{dir_path}' is not a valid directory.")
         return
@@ -180,7 +181,7 @@ def process_directory(engine, dir_path, lang=None, prompt=None, save_txt=False, 
     
     for i, file_path in enumerate(files, 1):
         console.rule(f"[brand]File {i}/{len(files)}: {os.path.basename(file_path)}[/brand]")
-        process_file(engine, file_path, lang, prompt, save_txt, save_srt)
+        process_file(engine, file_path, lang, prompt, save_txt, save_srt, save_vtt)
         print("\n")
 
 if __name__ == "__main__":
